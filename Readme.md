@@ -27,7 +27,7 @@ local Window = Aperture:CreateWindow({
     MobileButton = false,                    -- always on for touch devices; false hides it everywhere
     KeyboardNav = true,                      -- arrow / Enter / Ctrl+Tab navigation (default true)
     Mobile = nil,                            -- nil = auto (touch and no keyboard); true / false forces it
-    Theme = "Frostbite",                     -- default; "Mono" for the monochrome look
+    Theme = "Mono",                          -- default (black / gray); "Frostbite" for the icy blue look
     Snow = true,                             -- ambient snowfall behind the cards (default true on Frostbite)
 })
 ```

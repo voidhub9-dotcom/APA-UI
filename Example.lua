@@ -9,8 +9,7 @@ local Window = Aperture:CreateWindow({
     Credit = "Rivals",
     ToggleKey = Enum.KeyCode.RightShift,
     ConfigFolder = "Aperture",
-    Theme = "Frostbite",
-    Snow = true,
+    Theme = "Mono",
 })
 
 local function onOff(v) return v and "Active" or "Off" end
@@ -131,5 +130,5 @@ Cfg:Button({ Name = "Load config", ButtonText = "Load", Callback = function()
     })
 end })
 
-Window:Notify({ Title = "Welcome to Aperture", Content = "Frostbite theme loaded", Type = "info", Duration = 5 })
+Window:Notify({ Title = "Welcome to Aperture", Content = "Mono theme loaded", Type = "info", Duration = 5 })
 Window:Notify({ Title = "APERTURE loaded", Content = "Press RightShift to toggle the menu", Type = "success", Duration = 5 })

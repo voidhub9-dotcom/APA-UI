@@ -103,10 +103,10 @@ local Mono = {
 }
 
 local Theme = {}
-for k, v in pairs(Frostbite) do Theme[k] = v end
+for k, v in pairs(Mono) do Theme[k] = v end
 Library.Theme = Theme
 Library.Themes = { Frostbite = Frostbite, Mono = Mono }
-Library.ThemeName = "Frostbite"
+Library.ThemeName = "Mono"
 
 local function ApplyTheme(name)
     local target = Library.Themes[name]
@@ -738,7 +738,11 @@ function Library:CreateWindow(opts)
     local function ComputeLayout()
         local cam = workspace.CurrentCamera
         local vp = cam and cam.ViewportSize or Vector2.new(1920, 1080)
-        local s = Clamp(math.min(1, (vp.X - 24) / WINDOW_W, (vp.Y - 24) / WINDOW_H), 0.55, 1)
+        -- Scale the whole window uniformly so the 3-column layout never reflows;
+        -- only below MIN_SCALE does the window give up width and switch to narrow mode.
+        local MIN_SCALE = 0.6
+        local fit = math.min(1, (vp.X - 24) / WINDOW_W, (vp.Y - 24) / WINDOW_H)
+        local s = Clamp(fit, MIN_SCALE, 1)
         local w = math.min(WINDOW_W, (vp.X - 24) / s)
         local h = math.min(WINDOW_H, (vp.Y - 24) / s)
         return s, w, h, w < 820
@@ -2042,7 +2046,6 @@ function Library:CreateWindow(opts)
         Tab.Center = CenterCol
         Tab.Right = RightCol
 
-        local COL_MIN = 280
         local function Relayout()
             local centers = {}
             for _, sec in ipairs(Tab.Sections or {}) do
@@ -2057,27 +2060,20 @@ function Library:CreateWindow(opts)
                 end
                 return false
             end
-            local fold = false
-            if not Window.Narrow and #centers > 0 then
-                local areaW = Main.Size.X.Offset - SIDEBAR_W - PAGES_X * 2 - 2
-                local sides = 0
-                for _, sec in ipairs(Tab.Sections) do
-                    if sec.Column ~= "center" and sec.Card.Parent then sides = sides + 1 break end
-                end
-                if sides > 0 and (areaW - GAP * 2) / 3 < COL_MIN then fold = true end
-            end
-            for i, sec in ipairs(centers) do
-                local target = CenterCol
-                if fold then
-                    target = (i % 2 == 1) and LeftCol or RightCol
-                end
-                if sec.Card.Parent ~= target then sec.Card.Parent = target end
+            for _, sec in ipairs(centers) do
+                if sec.Card.Parent ~= CenterCol then sec.Card.Parent = CenterCol end
             end
             local used = {}
             for _, col in ipairs({ LeftCol, CenterCol, RightCol }) do
                 local has = HasCards(col)
-                col.Visible = has
-                if has then table.insert(used, col) end
+                if Window.Narrow then
+                    col.Visible = has
+                    if has then table.insert(used, col) end
+                else
+                    -- Always three equal columns side by side; empty ones stay as spacers.
+                    col.Visible = true
+                    table.insert(used, col)
+                end
             end
             if Window.Narrow then
                 stack.Parent = page

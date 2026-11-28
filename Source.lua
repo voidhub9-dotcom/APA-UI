@@ -592,6 +592,69 @@ function Library:CreateWindow(opts)
     Scale.Scale = TargetScale()
 
     local logoImage = opts.Logo or "rbxassetid://127358317472442"
+    if type(logoImage) == "string" and logoImage:match("^https?://") then
+        local url = logoImage
+        logoImage = "rbxassetid://127358317472442"
+        pcall(function()
+            local folder = opts.ConfigFolder or "Aperture"
+            if isfolder and not isfolder(folder) and makefolder then makefolder(folder) end
+            local path = folder .. "/logo_" .. (url:match("([%w_%-]+)%.%w+$") or "custom") .. ".png"
+            if not (isfile and isfile(path)) then
+                writefile(path, game:HttpGet(url))
+            end
+            local asset = (getcustomasset or getsynasset)(path)
+            if asset then logoImage = asset end
+        end)
+    elseif type(logoImage) == "number" then
+        logoImage = "rbxassetid://" .. logoImage
+    end
+    local logoCrop = opts.LogoCrop
+    if logoCrop == nil and not opts.Logo then
+        logoCrop = { X = 0.505, Y = 0.383, Zoom = 2.33, Aspect = 420 / 235 }
+    end
+
+    local function LogoMark(parent, radius)
+        local group = New("CanvasGroup", {
+            Name = "LogoMark",
+            BackgroundColor3 = Color3.fromRGB(6, 6, 7),
+            BorderSizePixel = 0,
+            Size = UDim2.fromScale(1, 1),
+            ZIndex = 2,
+            Parent = parent,
+        }, { Corner(radius) })
+        if logoCrop then
+            local zoom = logoCrop.Zoom or 1
+            New("ImageLabel", {
+                BackgroundTransparency = 1,
+                Image = logoImage,
+                ScaleType = Enum.ScaleType.Stretch,
+                AnchorPoint = Vector2.new(logoCrop.X or 0.5, logoCrop.Y or 0.5),
+                Position = UDim2.fromScale(0.5, 0.5),
+                Size = UDim2.fromScale(zoom, zoom / (logoCrop.Aspect or 1)),
+                ZIndex = 2,
+                Parent = group,
+            })
+        else
+            New("ImageLabel", {
+                BackgroundTransparency = 1,
+                Image = logoImage,
+                ScaleType = Enum.ScaleType.Crop,
+                Size = UDim2.fromScale(1, 1),
+                ZIndex = 2,
+                Parent = group,
+            })
+        end
+        New("UIGradient", {
+            Rotation = 90,
+            Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0),
+                NumberSequenceKeypoint.new(0.7, 0),
+                NumberSequenceKeypoint.new(1, 0.15),
+            }),
+            Parent = group,
+        })
+        return group
+    end
 
     local Sidebar = New("Frame", {
         Name = "Sidebar",
@@ -629,12 +692,13 @@ function Library:CreateWindow(opts)
     local LogoButton = New("ImageButton", {
         Name = "Logo",
         AutoButtonColor = false,
-        BackgroundColor3 = Theme.Row,
-        Image = logoImage,
-        ScaleType = Enum.ScaleType.Crop,
+        BackgroundTransparency = 1,
+        Image = "",
         Size = UDim2.fromOffset(40, 40),
         Parent = Brand,
-    }, { Corner(10), CardStroke() })
+    })
+    LogoMark(LogoButton, 10)
+    New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = LogoButton }, { Corner(10), CardStroke() })
     SidebarFull[#SidebarFull + 1] = Label({
         Text = string.upper(opts.Title or "APERTURE"),
         FontFace = F(W_XBOLD),
@@ -1280,15 +1344,14 @@ function Library:CreateWindow(opts)
             Size = UDim2.fromOffset(56, 56),
             Parent = Gui,
         }, { Corner(14), CardStroke() })
-        New("ImageLabel", {
+        local mobileMark = New("Frame", {
             BackgroundTransparency = 1,
-            Image = logoImage,
-            ScaleType = Enum.ScaleType.Crop,
             AnchorPoint = Vector2.new(0.5, 0.5),
             Position = UDim2.fromScale(0.5, 0.5),
             Size = UDim2.fromOffset(44, 44),
             Parent = MobileButton,
-        }, { Corner(10) })
+        })
+        LogoMark(mobileMark, 10)
         local moved = false
         local conns = Draggable(MobileButton, MobileButton, function(delta)
             if delta.Magnitude > 6 then moved = true end

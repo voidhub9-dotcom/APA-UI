@@ -4,7 +4,7 @@ local Aperture = loadstring(game:HttpGet("https://raw.githubusercontent.com/void
 
 local Window = Aperture:CreateWindow({
     Title = "APERTURE",
-    Logo = "rbxassetid://127358317472442",
+    Logo = "https://pastevoid.lovable.app/img/HX55IRcesR.png",
     Version = "v1.0",
     Credit = "Rivals",
     ToggleKey = Enum.KeyCode.RightShift,

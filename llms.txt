@@ -1,35 +1,41 @@
-# Snowy UI
+# APERTURE
 
-> Roblox Luau UI library for executor scripts. One file, loaded with loadstring. Sidebar with tabs and folding categories, two-column collapsible sections, toggles, sliders, dropdowns, keybinds, buttons, textboxes, labels, notifications, JSON configs.
+> Roblox Luau UI library for executor scripts. One file, loaded with loadstring. Monochrome black/gray with white/silver accents. Sidebar with brand, tabs, folding categories and a "Now playing" card; top bar with breadcrumb, search and status pills; sections as cards in up to 3 columns. Toggles, sliders, dropdowns, segmented controls, keybinds, buttons, textboxes, labels, hints, FOV preview, notifications, JSON configs.
 
 Load:
-local Snowy = loadstring(game:HttpGet("https://raw.githubusercontent.com/voidhub9-dotcom/Snowy-UI/Main/Source.lua"))()
+local Aperture = loadstring(game:HttpGet("https://raw.githubusercontent.com/voidhub9-dotcom/APA/main/Source.lua"))()
 
 ## API
 
-Snowy:CreateWindow({ Title, Logo, Version, Credit, Badge, HideName, GameName, GameIcon, ToggleKey, ConfigFolder, MobileButton }) -> Window
+Aperture:CreateWindow({ Title, Logo = "rbxassetid://127358317472442", Version, Credit, Badge, HideName, GameName, GameIcon, ToggleKey, ConfigFolder = "Aperture", MobileButton }) -> Window
 Window:Tab({ Name, Description, Icon }) -> Tab
 Window:Category({ Name, Icon, Open }) -> Category
 Category:Tab({ Name, Description, Icon }) -> Tab
-Tab:Section({ Name, Side = "Left"|"Right", Icon }) -> Section
+Tab:Section({ Name, Description, Icon, Side = "Left"|"Center"|"Right", Flag }) -> Section   (no Side = alternate across 3 columns; Flag = ON/OFF badge for a toggle flag)
 Section:Toggle({ Name, Description, Default, Flag, Callback(state) })
 Section:Slider({ Name, Description, Min, Max, Default, Increment, Suffix, Flag, Callback(value) })
 Section:Dropdown({ Name, Description, Options, Default, Multi, Icon, Color, Flag, Callback(value or list) })
+Section:Segmented({ Name, Description, Options, Default, Flag, Callback(value) })
 Section:Keybind({ Name, Description, Default, Mode = "Hold"|"Toggle", Flag, Callback(active), ChangedCallback(key) })
 Section:Button({ Name, Description, ButtonText, Callback() })
 Section:Textbox({ Name, Description, Default, Placeholder, OnlyEnter, Flag, Callback(text) })
 Section:Label(text, description)
+Section:Hint(text)
+Section:FovPreview({ Flag, Max })
 Element:Set(value), Element:Get()
 Dropdown:SetOptions(list), Keybind:IsActive()
+Window:AddStatus({ Name, Flag, Format(v) -> string }) or Window:AddStatus({ Name, Value }) -> { Set(text) }
 Window:Notify({ Title, Content, Type = "success"|"warning"|"error"|"info", Duration, Progress }) -> { Update({ Title, Content, Type, Progress, Duration }), Dismiss() }
-Snowy:Notify(opts)
+Aperture:Notify(opts)
 Window:SaveConfig(name), Window:LoadConfig(name), Window:ListConfigs()
 Window:Toggle(state?), Window:SelectTab(tab), Window:SetToggleKey(keyCode), Window:Destroy()
-Snowy.Flags[flag] holds current values. Snowy.Options[flag] holds element objects.
+Aperture.Flags[flag] holds current values. Aperture.Options[flag] holds element objects.
+Aperture.Theme holds colors; override before CreateWindow.
 
 ## Notes
 
-- Icons: pass a Lucide name from Snowy.Icons (e.g. "swords", "eye", "settings") or any rbxassetid.
+- Icons: a built-in Lucide name (crosshair, flame, eye, bomb, user, layoutgrid, slidershorizontal, search, x, minus, snowflake, target, info, settings2, chevrondown, check, alertcircle, alerttriangle, xcircle, checkcircle) or "rbxassetid://..." / number.
+- The search box filters elements of the current tab by name.
 - Configs need writefile, readfile, isfile (makefolder, isfolder, listfiles optional).
 - The GUI is parented to gethui(), then CoreGui, then PlayerGui, whichever works first.
 - Callbacks run in task.spawn inside pcall. Errors are printed with warn and do not break the UI.

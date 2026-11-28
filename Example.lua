@@ -1,208 +1,137 @@
--- Snowy UI example: the Rivals menu from the preview.
--- Callbacks only print / notify. Hook your own feature code into them.
+-- APERTURE example: the Rivals-style menu from the approved design.
+-- Callbacks are UI demo only: they print or notify. Hook your own feature code into them.
 
-local Snowy = loadstring(game:HttpGet("https://raw.githubusercontent.com/voidhub9-dotcom/Snowy-UI/Main/Source.lua"))()
+local Aperture = loadstring(game:HttpGet("https://raw.githubusercontent.com/voidhub9-dotcom/APA/main/Source.lua"))()
 
-local Window = Snowy:CreateWindow({
-    Title = "Snowy Hub",
-    Logo = "rbxassetid://123802801726537",
-    Version = "v2.0",
-    Credit = "Made by Snowy Studios",
-    Badge = "Premium Users",      -- false to hide the badge
-    HideName = true,              -- masks the display name in the user card
+local Window = Aperture:CreateWindow({
+    Title = "APERTURE",
+    Logo = "rbxassetid://127358317472442",
+    Version = "v1.0",
+    Credit = "Rivals",
     ToggleKey = Enum.KeyCode.RightShift,
-    ConfigFolder = "SnowyHub",
+    ConfigFolder = "Aperture",
 })
 
--- Home ---------------------------------------------------------------------
-local Home = Window:Tab({ Name = "Home", Icon = "home", Description = "Welcome back" })
-local Info = Home:Section({ Name = "Session", Side = "Left", Icon = "activity" })
-Info:Label("Snowy Hub loaded", "Press RightShift to hide or show the menu")
-Info:Button({
-    Name = "Copy Job ID",
-    Description = "Copies this server's Job ID",
-    ButtonText = "Copy",
-    Callback = function()
-        if setclipboard then
-            setclipboard(game.JobId)
-            Window:Notify({ Title = "Copied", Content = "Job ID is on your clipboard", Type = "success", Duration = 3 })
-        else
-            Window:Notify({ Title = "Not supported", Content = "Your executor has no setclipboard", Type = "error" })
-        end
-    end,
-})
+local function onOff(v) return v and "Active" or "Off" end
 
-Info:Button({
-    Name = "Test Notifications",
-    Description = "Shows every notification type, plus a progress one",
-    ButtonText = "Test",
-    Callback = function()
-        Window:Notify({ Title = "Config saved", Content = "Written to SnowyHub/default.json", Type = "success", Duration = 5 })
-        Window:Notify({ Title = "High ping", Content = "Above 250 ms for 10 seconds", Type = "warning", Duration = 6 })
-        local job = Window:Notify({ Title = "Server hop", Content = "Finding a server", Type = "info", Progress = 0 })
-        task.wait(1)
-        job:Update({ Progress = 0.35, Content = "Waiting for server" })
-        task.wait(1)
-        job:Update({ Progress = 0.7, Content = "Teleporting" })
-        task.wait(1)
-        job:Update({ Progress = 1, Content = "Done", Type = "success" })
-    end,
-})
+-- Status pills under the top bar ----------------------------------------------
+Window:AddStatus({ Name = "Aimbot", Flag = "AimbotEnabled", Format = onOff })
+Window:AddStatus({ Name = "Silent aim", Flag = "SilentEnabled", Format = onOff })
+Window:AddStatus({ Name = "Target", Flag = "AimPart", Format = function(v) return tostring(v or "Auto") end })
+local Profile = Window:AddStatus({ Name = "Profile", Value = "Legit · Default" })
 
--- Combat (category with sub tabs) -------------------------------------------
-local Combat = Window:Category({ Name = "Combat", Icon = "swords", Open = true })
+-- Combat ------------------------------------------------------------------------
+local Combat = Window:Tab({ Name = "Combat", Icon = "crosshair", Description = "Aim assistance and targeting" })
 
-local Aimbot = Combat:Tab({ Name = "Aimbot Settings", Icon = "sliders-horizontal", Description = "Lock-on, smoothing and targeting for every fight" })
+local Aimbot = Combat:Section({
+    Name = "Aimbot", Side = "Left", Icon = "crosshair",
+    Description = "Assisted aim toward targets in FOV", Flag = "AimbotEnabled",
+})
+Aimbot:Toggle({ Name = "Enable", Default = true, Flag = "AimbotEnabled",
+    Callback = function(v) print("aimbot:", v) end })
+Aimbot:Keybind({ Name = "Aim key", Default = Enum.KeyCode.LeftAlt, Mode = "Hold", Flag = "AimKey",
+    Callback = function(held) print("aim key held:", held) end })
+Aimbot:Toggle({ Name = "Always active", Description = "Ignore the aim key", Default = false, Flag = "AlwaysActive",
+    Callback = function(v) print("always active:", v) end })
+Aimbot:Slider({ Name = "FOV radius", Min = 0, Max = 400, Default = 120, Increment = 1, Suffix = " px", Flag = "FovRadius",
+    Callback = function(v) print("fov radius:", v) end })
+Aimbot:Toggle({ Name = "Draw FOV circle", Default = false, Flag = "DrawFov",
+    Callback = function(v) print("draw fov:", v) end })
 
-local AimSec = Aimbot:Section({ Name = "Aimbot", Side = "Left", Icon = "crosshair" })
-AimSec:Keybind({
-    Name = "Aim Key",
-    Description = "Hold this key to lock onto a target",
-    Default = Enum.KeyCode.LeftAlt,
-    Mode = "Hold",
-    Flag = "AimKey",
-    Callback = function(held)
-        print("aim key held:", held)
-    end,
+local Smoothing = Combat:Section({
+    Name = "Smoothing", Side = "Center", Icon = "slidershorizontal",
+    Description = "Lower = snappier, higher = more human",
 })
-AimSec:Dropdown({
-    Name = "Aim Part",
-    Description = "Which body part the aim snaps to",
-    Options = { "Head", "UpperTorso", "HumanoidRootPart" },
-    Icon = "target",
-    Default = "Head",
-    Flag = "AimPart",
-    Callback = function(part)
-        print("aim part:", part)
-    end,
-})
-AimSec:Toggle({
-    Name = "Always Active",
-    Description = "Locks on without holding the aim key",
-    Default = true,
-    Flag = "AlwaysActive",
-    Callback = function(v) print("always active:", v) end,
-})
-AimSec:Toggle({
-    Name = "Team Check",
-    Description = "Skips players that are on your team",
-    Default = false,
-    Flag = "TeamCheck",
-    Callback = function(v) print("team check:", v) end,
-})
+Smoothing:Slider({ Name = "Horizontal", Min = 0, Max = 50, Default = 20, Flag = "SmoothX",
+    Callback = function(v) print("smooth x:", v) end })
+Smoothing:Slider({ Name = "Vertical", Min = 0, Max = 50, Default = 12, Flag = "SmoothY",
+    Callback = function(v) print("smooth y:", v) end })
+Smoothing:Segmented({ Name = "Curve", Options = { "Linear", "Smooth", "Bezier" }, Default = "Smooth", Flag = "Curve",
+    Callback = function(v) print("curve:", v) end })
 
-local Smooth = Aimbot:Section({ Name = "Smoothing", Side = "Right", Icon = "zap" })
-Smooth:Dropdown({
-    Name = "Response Curve",
-    Description = "Snaps straight on, easier to control",
-    Options = { "Instant", "Smooth", "Linear" },
-    Icon = "zap",
-    Default = "Instant",
-    Color = Color3.fromRGB(242, 193, 78),
-    Flag = "Curve",
-    Callback = function(v) print("curve:", v) end,
-})
-Smooth:Slider({
-    Name = "Smoothness",
-    Description = "How slowly the aim moves to the target",
-    Min = 0, Max = 50, Default = 20, Increment = 1,
-    Flag = "Smoothness",
-    Callback = function(v) print("smoothness:", v) end,
-})
-Smooth:Toggle({
-    Name = "Show FOV",
-    Description = "Draws the lock-on circle around your crosshair",
-    Flag = "ShowFOV",
-    Callback = function(v) print("show fov:", v) end,
-})
-Smooth:Slider({
-    Name = "FOV Radius",
-    Description = "Size of the lock-on circle",
-    Min = 20, Max = 400, Default = 120, Increment = 5, Suffix = " px",
-    Flag = "FOVRadius",
-    Callback = function(v) print("fov radius:", v) end,
-})
-Smooth:Toggle({
-    Name = "Sticky Target",
-    Description = "Keeps the lock until the target dies",
-    Flag = "Sticky",
-    Callback = function(v) print("sticky:", v) end,
-})
+local Preview = Combat:Section({ Name = "FOV preview", Side = "Center", Icon = "eye" })
+Preview:FovPreview({ Flag = "FovRadius", Max = 400 })
 
-local Silent = Combat:Tab({ Name = "Silent Aim", Icon = "mouse-pointer-2", Description = "Redirect shots without moving the camera" })
-local SilentSec = Silent:Section({ Name = "Silent Aim", Icon = "target" })
-SilentSec:Toggle({ Name = "Enable Silent Aim", Description = "Turns silent aim on", Flag = "SilentAim" })
-SilentSec:Slider({ Name = "Hit Chance", Description = "Chance each shot is redirected", Min = 0, Max = 100, Default = 100, Suffix = "%", Flag = "HitChance" })
+local Silent = Combat:Section({
+    Name = "Silent aim", Side = "Right", Icon = "target",
+    Description = "Shots bend, camera stays", Flag = "SilentEnabled",
+})
+Silent:Toggle({ Name = "Enable", Default = false, Flag = "SilentEnabled",
+    Callback = function(v) print("silent aim:", v) end })
+Silent:Slider({ Name = "Hit chance", Min = 0, Max = 100, Default = 100, Suffix = "%", Flag = "HitChance",
+    Callback = function(v) print("hit chance:", v) end })
+Silent:Segmented({ Name = "Aim part", Options = { "Head", "Torso", "Auto" }, Default = "Head", Flag = "AimPart",
+    Callback = function(v) print("aim part:", v) end })
+Silent:Toggle({ Name = "Sticky", Description = "Keep the target until it is gone", Default = true, Flag = "Sticky",
+    Callback = function(v) print("sticky:", v) end })
+Silent:Hint("Silent aim and Aimbot can run together — Silent aim takes priority when both have a target.")
 
-local Trigger = Combat:Tab({ Name = "Triggerbot", Icon = "zap", Description = "Fires when your crosshair is on a target" })
-local TrigSec = Trigger:Section({ Name = "Triggerbot", Icon = "zap" })
-TrigSec:Toggle({ Name = "Enable Triggerbot", Description = "Shoots automatically when on target", Flag = "Triggerbot" })
-TrigSec:Slider({ Name = "Delay", Description = "Wait before shooting", Min = 0, Max = 500, Default = 40, Increment = 10, Suffix = " ms", Flag = "TrigDelay" })
+-- Rage --------------------------------------------------------------------------
+local Rage = Window:Tab({ Name = "Rage", Icon = "flame", Description = "Aggressive presets" })
+local Trigger = Rage:Section({ Name = "Triggerbot", Icon = "target", Description = "Fires when the crosshair is on a target", Flag = "Triggerbot" })
+Trigger:Toggle({ Name = "Enable", Flag = "Triggerbot", Callback = function(v) print("triggerbot:", v) end })
+Trigger:Slider({ Name = "Delay", Min = 0, Max = 500, Default = 40, Increment = 10, Suffix = " ms", Flag = "TrigDelay" })
+local RageMode = Rage:Section({ Name = "Mode", Icon = "flame" })
+RageMode:Segmented({ Name = "Preset", Options = { "Legit", "Semi", "Rage" }, Default = "Legit", Flag = "Preset",
+    Callback = function(v) Profile:Set(v .. " · Default") end })
 
--- Visuals ----------------------------------------------------------------------
-local Visuals = Window:Category({ Name = "Visuals", Icon = "eye" })
-local ESP = Visuals:Tab({ Name = "ESP", Icon = "scan-eye", Description = "See players through walls" })
-local EspSec = ESP:Section({ Name = "ESP", Side = "Left", Icon = "scan-eye" })
-EspSec:Toggle({ Name = "Enable ESP", Description = "Master switch for all ESP", Flag = "ESP" })
-EspSec:Dropdown({
-    Name = "Show",
-    Description = "What to draw on each player",
-    Options = { "Box", "Name", "Distance", "Health", "Tracer" },
-    Multi = true,
-    Default = { "Box", "Name" },
-    Flag = "ESPParts",
-    Callback = function(list) print("esp parts:", table.concat(list, ", ")) end,
-})
-local EspFilter = ESP:Section({ Name = "Filters", Side = "Right", Icon = "shield" })
-EspFilter:Toggle({ Name = "Exclude Friends", Description = "Hides your Roblox friends", Default = true, Flag = "ESPFriends" })
-EspFilter:Slider({ Name = "Max Distance", Description = "Players further away are hidden", Min = 50, Max = 2000, Default = 1000, Increment = 50, Suffix = " m", Flag = "ESPDist" })
+-- Visuals -----------------------------------------------------------------------
+local Visuals = Window:Tab({ Name = "Visuals", Icon = "eye", Description = "Player overlays" })
+local Esp = Visuals:Section({ Name = "ESP", Side = "Left", Icon = "eye", Flag = "ESP" })
+Esp:Toggle({ Name = "Enable", Flag = "ESP", Callback = function(v) print("esp:", v) end })
+Esp:Dropdown({ Name = "Show", Options = { "Box", "Name", "Distance", "Health", "Tracer" }, Multi = true,
+    Default = { "Box", "Name" }, Flag = "ESPParts",
+    Callback = function(list) print("esp parts:", table.concat(list, ", ")) end })
+local Filters = Visuals:Section({ Name = "Filters", Side = "Center", Icon = "search" })
+Filters:Toggle({ Name = "Exclude friends", Default = true, Flag = "ESPFriends" })
+Filters:Slider({ Name = "Max distance", Min = 50, Max = 2000, Default = 1000, Increment = 50, Suffix = " m", Flag = "ESPDist" })
 
--- Configuration -----------------------------------------------------------
-local Settings = Window:Category({ Name = "Configuration", Icon = "settings" })
-local Cfg = Settings:Tab({ Name = "Configs", Icon = "save", Description = "Save and load your settings" })
-local CfgSec = Cfg:Section({ Name = "Config", Side = "Left", Icon = "folder" })
-local nameBox = CfgSec:Textbox({ Name = "Config Name", Description = "File name to save or load", Default = "default", Placeholder = "default" })
-CfgSec:Button({
-    Name = "Save Config",
-    Description = "Writes every flag to a JSON file",
-    ButtonText = "Save",
-    Callback = function()
-        local ok, err = Window:SaveConfig(nameBox:Get())
-        Window:Notify({
-            Title = ok and "Config saved" or "Save failed",
-            Content = ok and ("Written to SnowyHub/" .. nameBox:Get() .. ".json") or tostring(err),
-            Type = ok and "success" or "error",
-        })
-    end,
-})
-CfgSec:Button({
-    Name = "Load Config",
-    Description = "Applies a saved config",
-    ButtonText = "Load",
-    Callback = function()
-        local ok, err = Window:LoadConfig(nameBox:Get())
-        Window:Notify({
-            Title = ok and "Config loaded" or "Load failed",
-            Content = ok and nameBox:Get() or tostring(err),
-            Type = ok and "success" or "error",
-        })
-    end,
-})
-local UiSec = Cfg:Section({ Name = "Interface", Side = "Right", Icon = "palette" })
-UiSec:Keybind({
-    Name = "Menu Key",
-    Description = "Opens and closes this menu",
-    Default = Enum.KeyCode.RightShift,
-    Mode = "Toggle",
-    ChangedCallback = function(key)
-        if key then Window:SetToggleKey(key) end
-    end,
-})
-UiSec:Button({
-    Name = "Unload",
-    Description = "Removes the menu completely",
-    ButtonText = "Unload",
-    Callback = function() Window:Destroy() end,
-})
+-- Throw -------------------------------------------------------------------------
+local Throw = Window:Tab({ Name = "Throw", Icon = "bomb", Description = "Throwables" })
+local Arc = Throw:Section({ Name = "Trajectory", Icon = "bomb", Description = "Preview where throwables land" })
+Arc:Toggle({ Name = "Show arc", Flag = "ShowArc", Callback = function(v) print("show arc:", v) end })
+Arc:Slider({ Name = "Arc segments", Min = 8, Max = 64, Default = 24, Flag = "ArcSegments" })
 
-Window:Notify({ Title = "Snowy Hub loaded", Content = "Press RightShift to toggle the menu", Type = "success", Duration = 5 })
+-- Player ------------------------------------------------------------------------
+local Player = Window:Tab({ Name = "Player", Icon = "user", Description = "Local player" })
+local Move = Player:Section({ Name = "Movement", Icon = "user" })
+Move:Slider({ Name = "Walk speed", Min = 16, Max = 30, Default = 16, Flag = "WalkSpeed",
+    Callback = function(v) print("walk speed:", v) end })
+Move:Keybind({ Name = "Sprint key", Default = Enum.KeyCode.LeftShift, Mode = "Toggle", Flag = "SprintKey" })
+
+-- Misc --------------------------------------------------------------------------
+local Misc = Window:Tab({ Name = "Misc", Icon = "layoutgrid", Description = "Interface and utilities" })
+local Ui = Misc:Section({ Name = "Interface", Side = "Left", Icon = "settings2" })
+Ui:Keybind({ Name = "Menu key", Default = Enum.KeyCode.RightShift, Mode = "Toggle",
+    ChangedCallback = function(key) if key then Window:SetToggleKey(key) end end })
+Ui:Button({ Name = "Test notification", ButtonText = "Test", Callback = function()
+    Window:Notify({ Title = "Hello", Content = "This is an info notification", Type = "info", Duration = 4 })
+end })
+Ui:Button({ Name = "Unload", Description = "Removes the menu completely", ButtonText = "Unload",
+    Callback = function() Window:Destroy() end })
+local About = Misc:Section({ Name = "About", Side = "Center", Icon = "info" })
+About:Label("APERTURE", "Press RightShift to hide or show the menu")
+
+-- Config ------------------------------------------------------------------------
+local Config = Window:Tab({ Name = "Config", Icon = "slidershorizontal", Description = "Save and load settings" })
+local Cfg = Config:Section({ Name = "Configs", Icon = "settings2" })
+local nameBox = Cfg:Textbox({ Name = "Config name", Default = "default", Placeholder = "default" })
+Cfg:Button({ Name = "Save config", ButtonText = "Save", Callback = function()
+    local ok, err = Window:SaveConfig(nameBox:Get())
+    Window:Notify({
+        Title = ok and "Config saved" or "Save failed",
+        Content = ok and ("Written to Aperture/" .. nameBox:Get() .. ".json") or tostring(err),
+        Type = ok and "success" or "error",
+    })
+end })
+Cfg:Button({ Name = "Load config", ButtonText = "Load", Callback = function()
+    local ok, err = Window:LoadConfig(nameBox:Get())
+    if ok then Profile:Set("Custom · " .. nameBox:Get()) end
+    Window:Notify({
+        Title = ok and "Config loaded" or "Load failed",
+        Content = ok and nameBox:Get() or tostring(err),
+        Type = ok and "success" or "error",
+    })
+end })
+
+Window:Notify({ Title = "APERTURE loaded", Content = "Press RightShift to toggle the menu", Type = "success", Duration = 5 })

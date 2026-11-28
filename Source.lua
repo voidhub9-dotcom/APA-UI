@@ -186,7 +186,7 @@ local Icons = {
 }
 Library.Icons = Icons
 
-local WINDOW_W, WINDOW_H = 1000, 660
+local WINDOW_W, WINDOW_H = 1180, 720
 local TOPBAR_H, STATUS_H, SIDEBAR_W = 88, 46, 248
 
 local function New(class, props, children)
@@ -249,7 +249,7 @@ local function List(direction, spacing, hAlign, vAlign)
     })
 end
 
-local function Label(props)
+local function Label(props, children)
     local base = {
         BackgroundTransparency = 1,
         FontFace = F(W_MED),
@@ -262,7 +262,7 @@ local function Label(props)
     for k, v in pairs(props) do
         base[k] = v
     end
-    return New("TextLabel", base)
+    return New("TextLabel", base, children)
 end
 
 local function Tween(obj, time, props, style, direction)
@@ -1271,7 +1271,8 @@ function Library:CreateWindow(opts)
         Breadcrumb.Size = UDim2.new(1, -(searchW + 190), 0, 16)
         PageTitle.Size = UDim2.new(1, -(searchW + 190), 0, 32)
         ApplySidebar()
-        if changed then
+        if changed or w ~= Window.LastLayoutW then
+            Window.LastLayoutW = w
             for _, tab in ipairs(Window.Tabs) do
                 if tab.Relayout then tab.Relayout() end
             end
@@ -1588,19 +1589,19 @@ function Library:CreateWindow(opts)
     end
 
     local function MakeKeyChip(bind, small)
-        local h = small and 22 or 30
+        local h = small and 20 or 30
         local chip = New("TextButton", {
             AutoButtonColor = false,
             Text = "",
             BackgroundColor3 = Theme.Field,
             Size = UDim2.fromOffset(0, h),
             AutomaticSize = Enum.AutomaticSize.X,
-        }, { Corner(small and 6 or 9), InputStroke(), Padding(0, 0, small and 7 or 10, small and 7 or 11), New("UISizeConstraint", { MinSize = Vector2.new(small and 30 or 44, h) }) })
+        }, { Corner(small and 6 or 9), InputStroke(), Padding(0, 0, small and 6 or 10, small and 6 or 11), New("UISizeConstraint", { MinSize = Vector2.new(small and 22 or 44, h) }) })
         local text = Label({
             Text = PrettyKey(bind.GetKey()),
-            FontFace = small and Font.new(MONO_FAMILY, W_SEMI) or F(W_BOLD),
+            FontFace = F(W_BOLD),
             TextSize = small and 10.5 or 13.5,
-            TextColor3 = small and Theme.SubText or Theme.Text,
+            TextColor3 = small and Theme.Muted or Theme.Text,
             TextXAlignment = Enum.TextXAlignment.Center,
             Size = UDim2.new(0, 0, 1, 0),
             AutomaticSize = Enum.AutomaticSize.X,
@@ -2041,13 +2042,40 @@ function Library:CreateWindow(opts)
         Tab.Center = CenterCol
         Tab.Right = RightCol
 
+        local COL_MIN = 280
         local function Relayout()
+            local centers = {}
+            for _, sec in ipairs(Tab.Sections or {}) do
+                if sec.Column == "center" and sec.Card and sec.Card.Parent then
+                    table.insert(centers, sec)
+                end
+            end
+            table.sort(centers, function(a, b) return a.Order < b.Order end)
+            local function HasCards(col)
+                for _, child in ipairs(col:GetChildren()) do
+                    if child:IsA("GuiObject") then return true end
+                end
+                return false
+            end
+            local fold = false
+            if not Window.Narrow and #centers > 0 then
+                local areaW = Main.Size.X.Offset - SIDEBAR_W - PAGES_X * 2 - 2
+                local sides = 0
+                for _, sec in ipairs(Tab.Sections) do
+                    if sec.Column ~= "center" and sec.Card.Parent then sides = sides + 1 break end
+                end
+                if sides > 0 and (areaW - GAP * 2) / 3 < COL_MIN then fold = true end
+            end
+            for i, sec in ipairs(centers) do
+                local target = CenterCol
+                if fold then
+                    target = (i % 2 == 1) and LeftCol or RightCol
+                end
+                if sec.Card.Parent ~= target then sec.Card.Parent = target end
+            end
             local used = {}
             for _, col in ipairs({ LeftCol, CenterCol, RightCol }) do
-                local has = false
-                for _, child in ipairs(col:GetChildren()) do
-                    if child:IsA("GuiObject") then has = true break end
-                end
+                local has = HasCards(col)
                 col.Visible = has
                 if has then table.insert(used, col) end
             end
@@ -2114,10 +2142,11 @@ function Library:CreateWindow(opts)
                 AutoButtonColor = false,
                 Text = "",
                 BackgroundTransparency = 1,
-                Size = UDim2.new(1, 0, 0, (secOpts.Icon or hasDesc) and 62 or 48),
+                Size = UDim2.new(1, 0, 0, 0),
+                AutomaticSize = Enum.AutomaticSize.Y,
                 LayoutOrder = 1,
                 Parent = card,
-            })
+            }, { New("UISizeConstraint", { MinSize = Vector2.new(0, (secOpts.Icon or hasDesc) and 62 or 48) }) })
             local titleX = 16
             if secOpts.Icon then
                 local box = New("Frame", {
@@ -2135,10 +2164,12 @@ function Library:CreateWindow(opts)
             end
             local titleWrap = New("Frame", {
                 BackgroundTransparency = 1,
-                Position = UDim2.fromOffset(titleX, 0),
-                Size = UDim2.new(1, -titleX - 96, 1, 0),
+                AnchorPoint = Vector2.new(0, 0.5),
+                Position = UDim2.new(0, titleX, 0.5, 0),
+                Size = UDim2.new(1, -titleX - 36, 0, 0),
+                AutomaticSize = Enum.AutomaticSize.Y,
                 Parent = head,
-            }, { List(Enum.FillDirection.Vertical, 2, nil, Enum.VerticalAlignment.Center) })
+            }, { List(Enum.FillDirection.Vertical, 2), Padding(12, 12, 0, 0) })
             Label({
                 Text = Section.Name,
                 FontFace = F(W_SEMI),
@@ -2154,11 +2185,13 @@ function Library:CreateWindow(opts)
                     FontFace = F(W_MED),
                     TextSize = 11,
                     TextColor3 = Theme.Muted,
-                    Size = UDim2.new(1, 0, 0, 14),
+                    TextWrapped = true,
+                    Size = UDim2.new(1, 0, 0, 0),
+                    AutomaticSize = Enum.AutomaticSize.Y,
                     TextTruncate = Enum.TextTruncate.AtEnd,
                     LayoutOrder = 2,
                     Parent = titleWrap,
-                })
+                }, { New("UISizeConstraint", { MaxSize = Vector2.new(math.huge, 28) }) })
             end
             local chev = Chevron(head, 12, Theme.Dim)
             chev.AnchorPoint = Vector2.new(1, 0.5)
@@ -2174,6 +2207,14 @@ function Library:CreateWindow(opts)
                     AutomaticSize = Enum.AutomaticSize.X,
                     Parent = head,
                 }, { Corner(6), Padding(0, 0, 8, 8) })
+                local function FitTitle()
+                    local hw = head.AbsoluteSize.X
+                    local frac = hw > 0 and badge.AbsoluteSize.X / hw or 0
+                    titleWrap.Size = UDim2.new(1 - frac, -titleX - 50, 0, 0)
+                end
+                Connect(badge:GetPropertyChangedSignal("AbsoluteSize"), FitTitle)
+                Connect(head:GetPropertyChangedSignal("AbsoluteSize"), FitTitle)
+                titleWrap.Size = UDim2.new(1, -titleX - 86, 0, 0)
                 local badgeText = Label({
                     Text = "OFF",
                     FontFace = F(W_BOLD),
@@ -2245,24 +2286,33 @@ function Library:CreateWindow(opts)
                 return row, entry
             end
 
-            local function MakeRow(name, desc, tall)
+            local RowParts = setmetatable({}, { __mode = "k" })
+            local function MakeRow(name, desc)
                 local row, entry = BareRow(name)
                 local textHolder = New("Frame", {
                     Name = "Text",
                     BackgroundTransparency = 1,
-                    Size = UDim2.new(1, tall and -70 or -140, 0, 0),
+                    Size = UDim2.new(1, 0, 0, 0),
                     AutomaticSize = Enum.AutomaticSize.Y,
                     Parent = row,
                 }, { List(Enum.FillDirection.Vertical, 3) })
+                local line = New("Frame", {
+                    Name = "Line",
+                    BackgroundTransparency = 1,
+                    Size = UDim2.new(1, 0, 0, 18),
+                    LayoutOrder = 1,
+                    Parent = textHolder,
+                })
                 local title = Label({
                     Text = name,
                     FontFace = F(W_MED),
                     TextSize = 13,
                     TextColor3 = Theme.Text,
+                    AnchorPoint = Vector2.new(0, 0.5),
+                    Position = UDim2.fromScale(0, 0.5),
                     Size = UDim2.new(1, 0, 0, 18),
                     TextTruncate = Enum.TextTruncate.AtEnd,
-                    LayoutOrder = 1,
-                    Parent = textHolder,
+                    Parent = line,
                 })
                 if desc and desc ~= "" then
                     Label({
@@ -2271,13 +2321,15 @@ function Library:CreateWindow(opts)
                         TextSize = 11,
                         TextColor3 = Theme.Muted,
                         TextWrapped = true,
+                        TextTruncate = Enum.TextTruncate.AtEnd,
                         Size = UDim2.new(1, 0, 0, 0),
                         AutomaticSize = Enum.AutomaticSize.Y,
                         LineHeight = 1.1,
                         LayoutOrder = 2,
                         Parent = textHolder,
-                    })
+                    }, { New("UISizeConstraint", { MaxSize = Vector2.new(math.huge, 38) }) })
                 end
+                RowParts[row] = { Line = line, Title = title }
                 return row, title, textHolder, entry
             end
 
@@ -2304,9 +2356,22 @@ function Library:CreateWindow(opts)
             end
 
             local function ControlAnchor(row, inst)
+                local parts = RowParts[row]
+                local h = math.max(18, inst.Size.Y.Offset)
                 inst.AnchorPoint = Vector2.new(1, 0.5)
-                inst.Position = UDim2.new(1, 0, 0.5, 0)
+                inst.Position = UDim2.new(1, 0, 0, h / 2)
                 inst.Parent = row
+                if not parts then return end
+                parts.Line.Size = UDim2.new(1, 0, 0, h)
+                local function Fit()
+                    local lw = parts.Line.AbsoluteSize.X
+                    local frac = lw > 0 and inst.AbsoluteSize.X / lw or 0
+                    parts.Title.Size = UDim2.new(math.max(0, 1 - frac), -10, 0, 18)
+                end
+                Connect(inst:GetPropertyChangedSignal("AbsoluteSize"), Fit)
+                Connect(parts.Line:GetPropertyChangedSignal("AbsoluteSize"), Fit)
+                parts.Title.Size = UDim2.new(1, -(inst.Size.X.Offset + 10), 0, 18)
+                task.defer(Fit)
             end
 
             function Section:Toggle(o)
@@ -2320,7 +2385,7 @@ function Library:CreateWindow(opts)
                     BackgroundTransparency = 1,
                     Size = UDim2.fromOffset(0, SW_H),
                     AutomaticSize = Enum.AutomaticSize.X,
-                }, { List(Enum.FillDirection.Horizontal, 8, nil, Enum.VerticalAlignment.Center) })
+                }, { List(Enum.FillDirection.Horizontal, 6, nil, Enum.VerticalAlignment.Center) })
                 ControlAnchor(row, holder)
                 local sw = New("TextButton", {
                     AutoButtonColor = false,
@@ -2422,27 +2487,24 @@ function Library:CreateWindow(opts)
                 local el = { Type = "Slider", Name = o.Name or "Slider", Callback = o.Callback, Min = min, Max = max }
                 el.Value = Clamp(Round(o.Default or min, step), min, max)
 
-                local row, _, textHolder, entry = MakeRow(el.Name, o.Description, true)
-                textHolder.Size = UDim2.new(1, -70, 0, 0)
+                local row, _, textHolder, entry = MakeRow(el.Name, o.Description)
                 local THUMB = IsMobile and 18 or 14
 
                 local vbox = New("TextBox", {
                     ClearTextOnFocus = false,
                     BackgroundColor3 = Theme.Field,
-                    AnchorPoint = Vector2.new(1, 0),
-                    Position = UDim2.new(1, 0, 0, 0),
                     Size = UDim2.fromOffset(0, 26),
                     AutomaticSize = Enum.AutomaticSize.X,
                     FontFace = Font.new(MONO_FAMILY, W_SEMI),
                     TextSize = 12,
                     TextColor3 = Theme.Text,
                     Text = "",
-                    Parent = row,
                 }, { Corner(8), InputStroke(), Padding(0, 0, 9, 9), New("UISizeConstraint", { MinSize = Vector2.new(44, 26) }) })
+                ControlAnchor(row, vbox)
 
                 local trackWrap = New("Frame", {
                     BackgroundTransparency = 1,
-                    Size = UDim2.new(1, 70, 0, IsMobile and 26 or 18),
+                    Size = UDim2.new(1, 0, 0, IsMobile and 26 or 18),
                     LayoutOrder = 10,
                     Parent = textHolder,
                 })
@@ -2942,7 +3004,7 @@ function Library:CreateWindow(opts)
 
             function Section:Label(text, desc)
                 local el = { Type = "Label", Name = tostring(text) }
-                local _, title = MakeRow(el.Name, desc, true)
+                local _, title = MakeRow(el.Name, desc)
                 function el:Set(newText)
                     el.Name = tostring(newText)
                     title.Text = el.Name
@@ -2956,8 +3018,7 @@ function Library:CreateWindow(opts)
                 el.Value = o.Default
                 if el.Value == nil then el.Value = el.Options[1] end
 
-                local _, _, textHolder, entry = MakeRow(el.Name, o.Description, true)
-                textHolder.Size = UDim2.new(1, 0, 0, 0)
+                local _, _, textHolder, entry = MakeRow(el.Name, o.Description)
                 entry.Adjust = function(dir)
                     local n = #el.Options
                     if n == 0 then return end
@@ -3099,7 +3160,7 @@ function Library:CreateWindow(opts)
                 local PANEL_H = 168
                 local panel = New("Frame", {
                     BackgroundTransparency = 1,
-                    Size = UDim2.new(1, 140, 0, PANEL_H),
+                    Size = UDim2.new(1, 0, 0, PANEL_H),
                     Visible = false,
                     LayoutOrder = 10,
                     Parent = textHolder,

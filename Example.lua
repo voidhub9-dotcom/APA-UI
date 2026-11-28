@@ -1,7 +1,7 @@
 -- APERTURE example: the Rivals-style menu from the approved design.
 -- Callbacks are UI demo only: they print or notify. Hook your own feature code into them.
 
-local Aperture = loadstring(game:HttpGet("https://raw.githubusercontent.com/voidhub9-dotcom/APA/main/Source.lua"))()
+local Aperture = loadstring(game:HttpGet("https://raw.githubusercontent.com/voidhub9-dotcom/APA-UI/main/Source.lua"))()
 
 local Window = Aperture:CreateWindow({
     Title = "APERTURE",

@@ -5,7 +5,7 @@ Roblox UI library. Monochrome black and gray with white/silver accents: a sideba
 ## Load
 
 ```lua
-local Aperture = loadstring(game:HttpGet("https://raw.githubusercontent.com/voidhub9-dotcom/APA/main/Source.lua"))()
+local Aperture = loadstring(game:HttpGet("https://raw.githubusercontent.com/voidhub9-dotcom/APA-UI/main/Source.lua"))()
 ```
 
 A full working menu is in [`Example.lua`](Example.lua).

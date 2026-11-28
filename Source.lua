@@ -2,7 +2,7 @@
     Aperture
     Monochrome Roblox UI library.
 
-    local Aperture = loadstring(game:HttpGet("https://raw.githubusercontent.com/voidhub9-dotcom/APA/main/Source.lua"))()
+    local Aperture = loadstring(game:HttpGet("https://raw.githubusercontent.com/voidhub9-dotcom/APA-UI/main/Source.lua"))()
     See Readme.md for the full API.
 ]]
 

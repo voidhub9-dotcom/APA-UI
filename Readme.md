@@ -15,7 +15,7 @@ A full working menu is in [`Example.lua`](Example.lua).
 ```lua
 local Window = Aperture:CreateWindow({
     Title = "APERTURE",                     -- shown if no Logo
-    Logo = "rbxassetid://127358317472442",   -- default; sidebar brand and mobile button
+    Logo = "rbxassetid://127358317472442",   -- asset id, number, or https URL (downloaded, loaded with getcustomasset)
     Version = "v1.0",
     Credit = "Made by you",
     Badge = "Premium",                       -- subtitle in the user card; false shows @username
@@ -27,6 +27,8 @@ local Window = Aperture:CreateWindow({
     MobileButton = false,                    -- always on for touch devices; false hides it everywhere
     KeyboardNav = true,                      -- arrow / Enter / Ctrl+Tab navigation (default true)
     Mobile = nil,                            -- nil = auto (touch and no keyboard); true / false forces it
+    Theme = "Frostbite",                     -- default; "Mono" for the monochrome look
+    Snow = true,                             -- ambient snowfall behind the cards (default true on Frostbite)
 })
 ```
 
@@ -42,6 +44,7 @@ local Window = Aperture:CreateWindow({
 | `Window:SaveConfig(name)` / `Window:LoadConfig(name)` | JSON in `ConfigFolder`. Needs `writefile`, `readfile`, `isfile` |
 | `Window:ListConfigs()` | Names of saved configs |
 | `Window:SetToggleKey(keyCode)` | Changes the menu key |
+| `Window:SetSnow(bool)` | Turns the snowfall layer on or off (also a "Snowfall" toggle in the Keybinds tab) |
 | `Window:KeybindsTab(opts)` | Tab that lists every bind with a rebind chip. See Keybinds |
 | `Window:SetKeybindListVisible(bool)` | Shows the floating keybind list |
 | `Window:SetMobileButtonsVisible(bool)` | Shows the on-screen bind buttons |
@@ -159,9 +162,9 @@ With `Flag`, the pill follows that flag (through `Format` if given). With `Value
 Window:Notify({ Title = "Config saved", Content = "Written to Aperture/default.json", Type = "success", Duration = 5 })
 ```
 
-`Type` is `"success"`, `"warning"`, `"error"` or `"info"`. Each one slides in from the right with an icon, the title, the step text and a bar.
+`Type` is `"success"`, `"warning"`, `"error"` or `"info"`. Cards use a frost-glass look: they stack bottom-right (newest at the bottom), slide up and fade in, show a type icon (snowflake, check, alert, x), the title and content, and a thin accent line that drains over `Duration`. Click or tap a card to dismiss it.
 
-Without `Progress`, the bar counts down and the corner shows the seconds left. With `Progress` (0 to 1, or 0 to 100) it shows a percentage, and you update it while the work runs:
+Without `Progress`, the line counts down and the corner shows the seconds left. With `Progress` (0 to 1, or 0 to 100) it shows a percentage, and you update it while the work runs:
 
 ```lua
 local job = Window:Notify({ Title = "Server hop", Content = "Finding a server", Type = "info", Progress = 0 })
@@ -182,4 +185,4 @@ job:Dismiss()
 
 ## Theme
 
-Colors live in `Aperture.Theme`. Override any of its colors before calling `CreateWindow`, for example `Aperture.Theme[key] = Color3.fromRGB(...)`; check `Source.lua` for the key names.
+Two palettes ship in `Aperture.Themes`: `Frostbite` (default) and `Mono`. Pick one with the `Theme` window option. Colors live in `Aperture.Theme`; override any of its colors before calling `CreateWindow`, for example `Aperture.Theme[key] = Color3.fromRGB(...)`; check `Source.lua` for the key names.

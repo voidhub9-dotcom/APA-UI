@@ -1,13 +1,13 @@
 # APERTURE
 
-> Roblox Luau UI library for executor scripts. One file, loaded with loadstring. Monochrome black/gray with white/silver accents. Sidebar with brand, tabs, folding categories and a "Now playing" card; top bar with breadcrumb, search and status pills; sections as cards in up to 3 columns. Toggles, sliders, dropdowns, segmented controls, keybinds, buttons, textboxes, labels, hints, FOV preview, notifications, JSON configs.
+> Roblox Luau UI library for executor scripts. One file, loaded with loadstring. Default theme "Frostbite" (deep navy, ice-blue accents, ambient snowfall); "Mono" keeps the old monochrome look. Sidebar with brand, tabs, folding categories and a "Now playing" card; top bar with breadcrumb, search and status pills; sections as cards in up to 3 columns. Toggles, sliders, dropdowns, segmented controls, keybinds, buttons, textboxes, labels, hints, FOV preview, notifications, JSON configs.
 
 Load:
 local Aperture = loadstring(game:HttpGet("https://raw.githubusercontent.com/voidhub9-dotcom/APA-UI/main/Source.lua"))()
 
 ## API
 
-Aperture:CreateWindow({ Title, Logo = "rbxassetid://127358317472442", Version, Credit, Badge, HideName, GameName, GameIcon, ToggleKey, ConfigFolder = "Aperture", MobileButton, KeyboardNav = true, Mobile = nil|true|false }) -> Window
+Aperture:CreateWindow({ Title, Logo = "rbxassetid://127358317472442", Version, Credit, Badge, HideName, GameName, GameIcon, ToggleKey, ConfigFolder = "Aperture", MobileButton, KeyboardNav = true, Mobile = nil|true|false, Theme = "Frostbite"|"Mono", Snow = true }) -> Window   (Logo: https URL downloaded and loaded with getcustomasset, or asset id / "rbxassetid://..."; Snow defaults to true on Frostbite)
 Window:Tab({ Name, Description, Icon }) -> Tab
 Window:Category({ Name, Icon, Open }) -> Category
 Category:Tab({ Name, Description, Icon }) -> Tab
@@ -31,11 +31,12 @@ Window:Notify({ Title, Content, Type = "success"|"warning"|"error"|"info", Durat
 Aperture:Notify(opts)
 Window:SaveConfig(name), Window:LoadConfig(name), Window:ListConfigs()
 Window:Toggle(state?), Window:SelectTab(tab), Window:SetToggleKey(keyCode), Window:Destroy()
-Window:KeybindsTab({ Name = "Keybinds", Icon = "keyboard", Description }) -> Tab   (lists every Keybind and hotkey toggle grouped by tab/section with rebind chips, plus menu key, "Show keybind list", "Show mobile buttons", "Reset all to defaults"; refreshes when opened)
-Window:SetKeybindListVisible(bool), Window:SetMobileButtonsVisible(bool), Window:ResetKeybinds(), Window:SetSidebarExpanded(bool)
+Window:KeybindsTab({ Name = "Keybinds", Icon = "keyboard", Description }) -> Tab   (lists every Keybind and hotkey toggle grouped by tab/section with rebind chips, plus menu key, "Show keybind list", "Show mobile buttons", "Snowfall", "Reset all to defaults"; refreshes when opened)
+Window:SetSnow(bool), Window:SetKeybindListVisible(bool), Window:SetMobileButtonsVisible(bool), Window:ResetKeybinds(), Window:SetSidebarExpanded(bool)
 Window.IsMobile, Window.Narrow
 Aperture.Flags[flag] holds current values. Aperture.Options[flag] holds element objects.
-Aperture.Theme holds colors; override before CreateWindow.
+Aperture.Theme holds colors; override before CreateWindow. Aperture.Themes = { Frostbite, Mono } palettes (Theme option copies one in, keeping your overrides).
+Notifications: frost-glass cards stacked bottom-right (newest at bottom), type icon, thin accent line draining over Duration, slide up in, click to dismiss.
 
 ## Keyboard (menu visible, no TextBox focused; KeyboardNav = false disables)
 

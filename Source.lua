@@ -19,7 +19,51 @@ local Library = {
 
 local WHITE = Color3.new(1, 1, 1)
 
-local Theme = {
+local function RGB(hex)
+    return Color3.fromRGB(tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16))
+end
+
+local Frostbite = {
+    Background   = RGB("070b12"),
+    Sidebar      = RGB("0a111b"),
+    Card         = RGB("0e1622"),
+    CardHeader   = RGB("0e1622"),
+    Row          = RGB("131d2b"),
+    Field        = RGB("131d2b"),
+    Stage        = RGB("080d15"),
+    Stroke                  = Color3.fromRGB(190, 225, 255),
+    StrokeTransparency      = 0.90,
+    InputStrokeTransparency = 0.88,
+    SidebarLineTransparency = 0.92,
+    Line         = RGB("162130"),
+    Line2        = RGB("1e2c3e"),
+    Text         = RGB("e9f3ff"),
+    SubText      = RGB("b4c6d8"),
+    Muted        = RGB("8ea3b8"),
+    Dim          = RGB("4f6276"),
+    Accent       = RGB("bfe3ff"),
+    Accent2      = RGB("6fb8ff"),
+    AccentEnd    = RGB("6fb8ff"),
+    Knob         = RGB("06101c"),
+    KnobOff      = RGB("7d90a4"),
+    ToggleOffTransparency = 0.92,
+    ToggleOff    = RGB("162130"),
+    Track        = RGB("1a2636"),
+    SliderStart  = RGB("6fb8ff"),
+    SliderEnd    = RGB("bfe3ff"),
+    Selected     = RGB("182434"),
+    SelectedLine = RGB("223246"),
+    Yellow       = RGB("f2c46d"),
+    BadgeBg      = RGB("182434"),
+    BadgeLine    = RGB("243448"),
+    Success      = RGB("bfe3ff"),
+    Warning      = RGB("f2c46d"),
+    Error        = RGB("ff6b7a"),
+    Info         = RGB("bfe3ff"),
+    Festive      = RGB("d7263d"),
+}
+
+local Mono = {
     Background   = Color3.fromRGB(9, 9, 9),
     Sidebar      = Color3.fromRGB(15, 15, 16),
     Card         = Color3.fromRGB(19, 19, 20),
@@ -55,8 +99,27 @@ local Theme = {
     Warning      = Color3.fromRGB(214, 192, 140),
     Error        = Color3.fromRGB(214, 140, 140),
     Info         = WHITE,
+    Accent2      = Color3.fromRGB(189, 189, 189),
 }
+
+local Theme = {}
+for k, v in pairs(Frostbite) do Theme[k] = v end
 Library.Theme = Theme
+Library.Themes = { Frostbite = Frostbite, Mono = Mono }
+Library.ThemeName = "Frostbite"
+
+local function ApplyTheme(name)
+    local target = Library.Themes[name]
+    local current = Library.Themes[Library.ThemeName] or {}
+    if not target or name == Library.ThemeName then return end
+    for k in pairs(current) do
+        if Theme[k] == current[k] then Theme[k] = target[k] end
+    end
+    for k, v in pairs(target) do
+        if Theme[k] == nil then Theme[k] = v end
+    end
+    Library.ThemeName = name
+end
 
 local FONT_FAMILY = "rbxasset://fonts/families/GothamSSm.json"
 local MONO_FAMILY = "rbxasset://fonts/families/RobotoMono.json"
@@ -505,6 +568,7 @@ end
 
 function Library:CreateWindow(opts)
     opts = opts or {}
+    if type(opts.Theme) == "string" then ApplyTheme(opts.Theme) end
     local env = SessionStore()
     local previous = env.__APERTURE_WINDOW
     if type(previous) == "table" and previous.Destroy then
@@ -577,6 +641,99 @@ function Library:CreateWindow(opts)
     }, { Corner(18), CardStroke() })
     Window.Main = Main
 
+    local Backdrop = New("Frame", {
+        Name = "Backdrop",
+        BackgroundTransparency = 1,
+        ClipsDescendants = true,
+        Active = false,
+        Position = UDim2.fromOffset(4, 4),
+        Size = UDim2.new(1, -8, 1, -8),
+        ZIndex = 1,
+        Parent = Main,
+    })
+    New("Frame", {
+        Name = "Glow",
+        BackgroundColor3 = Theme.Accent2 or Theme.Accent,
+        BackgroundTransparency = 0.92,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(1, -60, 0, 40),
+        Size = UDim2.fromOffset(620, 620),
+        Parent = Backdrop,
+    }, {
+        Corner(310),
+        New("UIGradient", {
+            Rotation = 135,
+            Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0.2),
+                NumberSequenceKeypoint.new(0.45, 0.75),
+                NumberSequenceKeypoint.new(0.7, 1),
+                NumberSequenceKeypoint.new(1, 1),
+            }),
+        }),
+    })
+
+    local snowOn = opts.Snow
+    if snowOn == nil then snowOn = Library.ThemeName == "Frostbite" end
+    Window.Snow = snowOn == true
+    local SnowLayer = New("Frame", {
+        Name = "Snow",
+        BackgroundTransparency = 1,
+        Active = false,
+        Size = UDim2.fromScale(1, 1),
+        Visible = Window.Snow,
+        Parent = Backdrop,
+    })
+    local flakes = {}
+    for i = 1, 40 do
+        local size = math.random(2, 4)
+        local f = {
+            X = math.random(),
+            Y = math.random() * WINDOW_H,
+            Speed = 10 + math.random() * 18,
+            Sway = 3 + math.random() * 9,
+            Freq = 0.4 + math.random() * 0.8,
+            Phase = math.random() * math.pi * 2,
+        }
+        f.Frame = New("Frame", {
+            BackgroundColor3 = WHITE,
+            BackgroundTransparency = 0.3 + math.random() * 0.3,
+            BorderSizePixel = 0,
+            Active = false,
+            Size = UDim2.fromOffset(size, size),
+            Parent = SnowLayer,
+        }, { Corner(size) })
+        flakes[i] = f
+    end
+    local snowClock = 0
+    local SnowConn
+    local function StepSnow(dt)
+        if not Window.Visible then return end
+        snowClock = snowClock + dt
+        local ui = Main:FindFirstChildOfClass("UIScale")
+        local h = SnowLayer.AbsoluteSize.Y / math.max(ui and ui.Scale or 1, 0.01)
+        if h <= 0 then h = WINDOW_H end
+        for _, f in ipairs(flakes) do
+            f.Y = f.Y + f.Speed * dt
+            if f.Y > h + 6 then
+                f.Y = -6
+                f.X = math.random()
+            end
+            f.Frame.Position = UDim2.new(f.X, math.sin(snowClock * f.Freq + f.Phase) * f.Sway, 0, f.Y)
+        end
+    end
+    function Window:SetSnow(on)
+        Window.Snow = on == true
+        SnowLayer.Visible = Window.Snow
+        if Window.Snow and not SnowConn then
+            SnowConn = RunService.Heartbeat:Connect(StepSnow)
+            table.insert(Window.Connections, SnowConn)
+        elseif not Window.Snow and SnowConn then
+            SnowConn:Disconnect()
+            SnowConn = nil
+        end
+    end
+
     local Scale = New("UIScale", { Scale = 1, Parent = Main })
     local function ComputeLayout()
         local cam = workspace.CurrentCamera
@@ -590,6 +747,7 @@ function Library:CreateWindow(opts)
         return (ComputeLayout())
     end
     Scale.Scale = TargetScale()
+    Window:SetSnow(Window.Snow)
 
     local logoImage = opts.Logo or "rbxassetid://127358317472442"
     if type(logoImage) == "string" and logoImage:match("^https?://") then
@@ -699,6 +857,16 @@ function Library:CreateWindow(opts)
     })
     LogoMark(LogoButton, 10)
     New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = LogoButton }, { Corner(10), CardStroke() })
+    if Theme.Festive then
+        New("Frame", {
+            BackgroundColor3 = Theme.Festive,
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.new(1, -3, 0, 3),
+            Size = UDim2.fromOffset(7, 7),
+            ZIndex = 4,
+            Parent = LogoButton,
+        }, { Corner(4), Stroke(Theme.Sidebar, 2, 0) })
+    end
     SidebarFull[#SidebarFull + 1] = Label({
         Text = string.upper(opts.Title or "APERTURE"),
         FontFace = F(W_XBOLD),
@@ -1111,6 +1279,7 @@ function Library:CreateWindow(opts)
         if Window.Visible then
             Scale.Scale = s
         end
+        if IsMobile then NotifyScale.Scale = math.max(0.8, s) end
     end
 
     function Window:SetSidebarExpanded(open)
@@ -1135,10 +1304,11 @@ function Library:CreateWindow(opts)
         Name = "Notifications",
         BackgroundTransparency = 1,
         AnchorPoint = Vector2.new(1, 1),
-        Position = UDim2.new(1, -20, 1, -20),
-        Size = UDim2.new(0, 320, 1, -40),
+        Position = UDim2.new(1, -16, 1, -16),
+        Size = UDim2.new(0, 300, 1, -32),
         Parent = Gui,
     }, { List(Enum.FillDirection.Vertical, 10, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Bottom) })
+    local NotifyScale = New("UIScale", { Scale = IsMobile and math.max(0.8, TargetScale()) or 1, Parent = NotifyHolder })
 
     local FadeCover = New("Frame", {
         Name = "Fade",
@@ -1202,7 +1372,7 @@ function Library:CreateWindow(opts)
         function status:Set(text, active)
             if active == nil then active = Truthy(text) end
             value.Text = tostring(text == nil and "" or text)
-            Tween(dot, 0.2, { BackgroundColor3 = active and WHITE or Theme.Dim })
+            Tween(dot, 0.2, { BackgroundColor3 = active and Theme.Accent or Theme.Dim })
         end
         local function FromFlag(v)
             local text
@@ -1678,7 +1848,7 @@ function Library:CreateWindow(opts)
         Tween(tab.Text, 0.2, { TextColor3 = active and WHITE or Theme.Muted })
         tab.Text.FontFace = F(active and W_BOLD or W_MED)
         if tab.IconImage then
-            Tween(tab.IconImage, 0.2, { ImageColor3 = active and WHITE or Theme.Muted })
+            Tween(tab.IconImage, 0.2, { ImageColor3 = active and Theme.Accent or Theme.Muted })
         end
     end
 
@@ -1762,16 +1932,16 @@ function Library:CreateWindow(opts)
             Name = Tab.Name,
             AutoButtonColor = false,
             Text = "",
-            BackgroundColor3 = WHITE,
+            BackgroundColor3 = Theme.Accent,
             BackgroundTransparency = 1,
             Size = category and UDim2.new(1, 0, 0, 34) or UDim2.new(1, 0, 0, 38),
             LayoutOrder = NextOrder(),
             Parent = parent,
         }, {
             Corner(10),
-            New("UIGradient", { Transparency = NumberSequence.new(0.85, 0.97) }),
+            New("UIGradient", { Transparency = NumberSequence.new(0.82, 0.97) }),
         })
-        local stroke = Stroke(WHITE, 1, 1)
+        local stroke = Stroke(Theme.Accent, 1, 1)
         stroke.Parent = btn
         local textX = 12
         if tabOpts.Icon then
@@ -1951,14 +2121,14 @@ function Library:CreateWindow(opts)
             local titleX = 16
             if secOpts.Icon then
                 local box = New("Frame", {
-                    BackgroundColor3 = WHITE,
-                    BackgroundTransparency = 0.9,
+                    BackgroundColor3 = Theme.Accent,
+                    BackgroundTransparency = 0.86,
                     AnchorPoint = Vector2.new(0, 0.5),
                     Position = UDim2.new(0, 16, 0.5, 0),
                     Size = UDim2.fromOffset(32, 32),
                     Parent = head,
                 }, { Corner(9) })
-                local img = Icon(box, secOpts.Icon, 16, WHITE)
+                local img = Icon(box, secOpts.Icon, 16, Theme.Accent)
                 img.AnchorPoint = Vector2.new(0.5, 0.5)
                 img.Position = UDim2.fromScale(0.5, 0.5)
                 titleX = 60
@@ -1996,7 +2166,7 @@ function Library:CreateWindow(opts)
 
             if secOpts.Flag then
                 local badge = New("Frame", {
-                    BackgroundColor3 = WHITE,
+                    BackgroundColor3 = Theme.Accent,
                     BackgroundTransparency = 0.92,
                     AnchorPoint = Vector2.new(1, 0.5),
                     Position = UDim2.new(1, -42, 0.5, 0),
@@ -2016,8 +2186,8 @@ function Library:CreateWindow(opts)
                 local function Paint(v)
                     local on = Truthy(v)
                     badgeText.Text = on and "ON" or "OFF"
-                    Tween(badge, 0.2, { BackgroundTransparency = on and 0.05 or 0.92 })
-                    Tween(badgeText, 0.2, { TextColor3 = on and Theme.Knob or Theme.Muted })
+                    Tween(badge, 0.2, { BackgroundTransparency = on and 0.82 or 0.92 })
+                    Tween(badgeText, 0.2, { TextColor3 = on and Theme.Accent or Theme.Muted })
                 end
                 OnFlag(secOpts.Flag, Paint)
                 Paint(Library.Flags[secOpts.Flag])
@@ -2162,7 +2332,7 @@ function Library:CreateWindow(opts)
                     Parent = holder,
                 }, {
                     Corner(SW_H / 2),
-                    New("UIGradient", { Color = ColorSequence.new(Theme.Accent, Theme.AccentEnd) }),
+                    New("UIGradient", { Color = ColorSequence.new(Theme.Accent2 or Theme.AccentEnd, Theme.Accent) }),
                 })
                 local knob = New("Frame", {
                     BackgroundColor3 = el.Value and Theme.Knob or Theme.KnobOff,
@@ -2307,7 +2477,7 @@ function Library:CreateWindow(opts)
                     Size = UDim2.fromOffset(THUMB, THUMB),
                     ZIndex = 2,
                     Parent = track,
-                }, { Corner(7), Stroke(WHITE, 4, 0.86) })
+                }, { Corner(7), Stroke(Theme.Accent, 4, 0.8) })
 
                 local function Render(animate)
                     local pct = (max == min) and 0 or (el.Value - min) / (max - min)
@@ -3469,6 +3639,9 @@ function Library:CreateWindow(opts)
         menu:Toggle({ Name = "Show mobile buttons", Description = "On-screen buttons for every bind",
             Default = Window.MobileButtonsVisible, Flag = o.MobileFlag,
             Callback = function(v) Window:SetMobileButtonsVisible(v) end })
+        menu:Toggle({ Name = "Snowfall", Description = "Ambient snow behind the menu",
+            Default = Window.Snow, Flag = o.SnowFlag,
+            Callback = function(v) Window:SetSnow(v) end })
         menu:Button({ Name = "Reset all to defaults", ButtonText = "Reset", Callback = function()
             Window:ResetKeybinds()
         end })
@@ -3648,8 +3821,8 @@ local function GetNotifyHolder()
     SharedNotifyHolder = New("Frame", {
         BackgroundTransparency = 1,
         AnchorPoint = Vector2.new(1, 1),
-        Position = UDim2.new(1, -20, 1, -20),
-        Size = UDim2.new(0, 320, 1, -40),
+        Position = UDim2.new(1, -16, 1, -16),
+        Size = UDim2.new(0, 300, 1, -32),
         Parent = gui,
     }, { List(Enum.FillDirection.Vertical, 10, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Bottom) })
     return SharedNotifyHolder
@@ -3660,7 +3833,7 @@ local function TypeStyle(kind)
     if kind == "success" then return Theme.Success, "checkcircle" end
     if kind == "warning" or kind == "warn" then return Theme.Warning, "alerttriangle" end
     if kind == "error" then return Theme.Error, "xcircle" end
-    return Theme.Info, "info"
+    return Theme.Info, "snowflake"
 end
 
 function Library:Notify(n, holder)
@@ -3680,97 +3853,162 @@ function Library:Notify(n, holder)
 
     local slot = New("Frame", {
         BackgroundTransparency = 1,
+        ClipsDescendants = false,
         Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
         Parent = holder,
     })
     local card = New("Frame", {
         BackgroundColor3 = Theme.Card,
-        Position = UDim2.fromOffset(360, 0),
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(0, 26),
+        Size = UDim2.fromScale(1, 1),
+        Parent = slot,
+    }, { Corner(16) })
+    local content = New("Frame", {
+        BackgroundTransparency = 1,
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
-        Parent = slot,
-    }, { Corner(12), InputStroke(), Padding(12, 13, 14, 14), List(Enum.FillDirection.Vertical, 0) })
+        Parent = card,
+    }, { Padding(13, 17, 14, 14) })
+    local stroke = Stroke(Theme.Accent, 1, 1)
+    stroke.Parent = card
 
-    local top = New("Frame", {
+    local fades = {
+        { card, "BackgroundTransparency", 0.15 },
+        { stroke, "Transparency", 0.7 },
+    }
+    local function Fadeable(obj, prop, target)
+        obj[prop] = 1
+        table.insert(fades, { obj, prop, target })
+        return obj
+    end
+
+    local deco = New("Frame", {
         BackgroundTransparency = 1,
-        Size = UDim2.new(1, 0, 0, 20),
-        LayoutOrder = 1,
+        Size = UDim2.fromScale(1, 1),
         Parent = card,
     })
-    local icon = Icon(top, iconName, 18, color)
-    icon.AnchorPoint = Vector2.new(0, 0.5)
-    icon.Position = UDim2.new(0, 0, 0.5, 0)
-    local title = Label({
+    Fadeable(New("Frame", {
+        BackgroundColor3 = WHITE,
+        BorderSizePixel = 0,
+        Position = UDim2.fromOffset(16, 0),
+        Size = UDim2.new(1, -32, 0, 1),
+        Parent = deco,
+    }), "BackgroundTransparency", 0.85)
+    Fadeable(New("Frame", {
+        BackgroundColor3 = WHITE,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -18, 0, 5),
+        Size = UDim2.fromOffset(64, 16),
+        Parent = deco,
+    }, {
+        Corner(8),
+        New("UIGradient", { Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.6, 0.2),
+            NumberSequenceKeypoint.new(1, 1),
+        }) }),
+    }), "BackgroundTransparency", 0.75)
+    local track = New("Frame", {
+        BackgroundTransparency = 1,
+        AnchorPoint = Vector2.new(0, 1),
+        Position = UDim2.new(0, 16, 1, -4),
+        Size = UDim2.new(1, -32, 0, 2),
+        Parent = deco,
+    })
+    local fill = Fadeable(New("Frame", {
+        BackgroundColor3 = Theme.Accent,
+        BorderSizePixel = 0,
+        Size = UDim2.fromScale(progress or 1, 1),
+        Parent = track,
+    }, { Corner(1) }), "BackgroundTransparency", 0)
+
+    local icon = Icon(content, iconName, 18, color)
+    icon.Position = UDim2.fromOffset(0, 1)
+    Fadeable(icon, "ImageTransparency", 0)
+
+    local col = New("Frame", {
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(30, 0),
+        Size = UDim2.new(1, -30, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        Parent = content,
+    }, { List(Enum.FillDirection.Vertical, 3) })
+    local top = New("Frame", {
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 0, 18),
+        LayoutOrder = 1,
+        Parent = col,
+    })
+    local title = Fadeable(Label({
         Text = n.Title or "Aperture",
-        FontFace = F(W_BOLD),
-        TextSize = 14,
-        Position = UDim2.fromOffset(28, 0),
-        Size = UDim2.new(1, -80, 1, 0),
+        FontFace = F(W_SEMI),
+        TextSize = 13,
+        TextColor3 = Theme.Text,
+        Size = UDim2.new(1, -44, 1, 0),
         TextTruncate = Enum.TextTruncate.AtEnd,
         Parent = top,
-    })
-    local right = Label({
+    }), "TextTransparency", 0)
+    local right = Fadeable(Label({
         Text = "",
-        FontFace = F(W_BOLD),
-        TextSize = 13.5,
-        TextColor3 = color,
+        FontFace = F(W_MED),
+        TextSize = 11,
+        TextColor3 = Theme.Dim,
         TextXAlignment = Enum.TextXAlignment.Right,
         AnchorPoint = Vector2.new(1, 0),
         Position = UDim2.new(1, 0, 0, 0),
-        Size = UDim2.new(0, 50, 1, 0),
+        Size = UDim2.new(0, 40, 1, 0),
         Parent = top,
-    })
-
-    local step = Label({
+    }), "TextTransparency", 0)
+    local step = Fadeable(Label({
         Text = n.Content or "",
         FontFace = F(W_MED),
-        TextSize = 12.5,
+        TextSize = 11.5,
         TextColor3 = Theme.Muted,
         TextWrapped = true,
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
         Visible = (n.Content or "") ~= "",
         LayoutOrder = 2,
-        Parent = card,
-    }, nil)
-    New("UIPadding", { PaddingLeft = UDim.new(0, 28), PaddingTop = UDim.new(0, 5), Parent = step })
+        Parent = col,
+    }), "TextTransparency", 0)
 
-    local barWrap = New("Frame", {
+    local hit = New("TextButton", {
+        Text = "",
+        AutoButtonColor = false,
         BackgroundTransparency = 1,
-        Size = UDim2.new(1, 0, 0, 14),
-        LayoutOrder = 3,
+        Size = UDim2.fromScale(1, 1),
+        ZIndex = 5,
         Parent = card,
-    }, { Padding(9, 0, 28, 0) })
-    local track = New("Frame", {
-        BackgroundColor3 = Theme.Track,
-        BorderSizePixel = 0,
-        ClipsDescendants = true,
-        Size = UDim2.new(1, 0, 0, 5),
-        Parent = barWrap,
-    }, { Corner(3) })
-    local fill = New("Frame", {
-        BackgroundColor3 = color,
-        BorderSizePixel = 0,
-        Size = UDim2.fromScale(progress or 1, 1),
-        Parent = track,
-    }, { Corner(3) })
-    local grad = New("UIGradient", {
-        Transparency = NumberSequence.new(0.4, 0),
-        Parent = fill,
     })
-    local _ = grad
+
+    local function FitSlot()
+        local ui = holder:FindFirstChildOfClass("UIScale")
+        local h = content.AbsoluteSize.Y / math.max(ui and ui.Scale or 1, 0.01)
+        slot.Size = UDim2.new(1, 0, 0, h)
+    end
+    local fitConn = content:GetPropertyChangedSignal("AbsoluteSize"):Connect(FitSlot)
+    FitSlot()
 
     local closed = false
     local token = 0
     local function Dismiss()
         if closed then return end
         closed = true
-        local t = Tween(card, 0.3, { Position = UDim2.fromOffset(360, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
-        t.Completed:Connect(function()
-            slot:Destroy()
+        fitConn:Disconnect()
+        for _, f in ipairs(fades) do
+            Tween(f[1], 0.25, { [f[2]] = 1 })
+        end
+        Tween(card, 0.3, { Position = UDim2.fromOffset(40, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+        task.delay(0.22, function()
+            local t = Tween(slot, 0.22, { Size = UDim2.new(1, 0, 0, 0) }, Enum.EasingStyle.Quint)
+            t.Completed:Connect(function()
+                slot:Destroy()
+            end)
         end)
     end
+    hit.MouseButton1Click:Connect(Dismiss)
 
     local function StartCountdown(seconds)
         token = token + 1
@@ -3815,9 +4053,7 @@ function Library:Notify(n, holder)
         if u.Type then
             color, iconName = TypeStyle(u.Type)
             ApplyIcon(icon, iconName)
-            icon.ImageColor3 = color
-            right.TextColor3 = color
-            Tween(fill, 0.25, { BackgroundColor3 = color })
+            Tween(icon, 0.25, { ImageColor3 = color })
         end
         if u.Progress ~= nil then
             progress = NormProgress(u.Progress)
@@ -3829,7 +4065,10 @@ function Library:Notify(n, holder)
         end
     end
 
-    Tween(card, 0.45, { Position = UDim2.fromOffset(0, 0) })
+    Tween(card, 0.45, { Position = UDim2.fromOffset(0, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+    for _, f in ipairs(fades) do
+        Tween(f[1], 0.45, { [f[2]] = f[3] }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+    end
     if progress ~= nil then
         fill.Size = UDim2.fromScale(0, 1)
         ShowProgress()

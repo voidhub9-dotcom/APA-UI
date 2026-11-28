@@ -7,16 +7,18 @@ local Aperture = loadstring(game:HttpGet("https://raw.githubusercontent.com/void
 
 ## API
 
-Aperture:CreateWindow({ Title, Logo = "rbxassetid://127358317472442", Version, Credit, Badge, HideName, GameName, GameIcon, ToggleKey, ConfigFolder = "Aperture", MobileButton }) -> Window
+Aperture:CreateWindow({ Title, Logo = "rbxassetid://127358317472442", Version, Credit, Badge, HideName, GameName, GameIcon, ToggleKey, ConfigFolder = "Aperture", MobileButton, KeyboardNav = true, Mobile = nil|true|false }) -> Window
 Window:Tab({ Name, Description, Icon }) -> Tab
 Window:Category({ Name, Icon, Open }) -> Category
 Category:Tab({ Name, Description, Icon }) -> Tab
 Tab:Section({ Name, Description, Icon, Side = "Left"|"Center"|"Right", Flag }) -> Section   (no Side = alternate across 3 columns; Flag = ON/OFF badge for a toggle flag)
-Section:Toggle({ Name, Description, Default, Flag, Callback(state) })
+Section:Toggle({ Name, Description, Default, Flag, Keybind = Enum.KeyCode?, MobileButton = true, Callback(state) })   (Keybind = hotkey that flips it even when the menu is hidden; saved as Flag.."_Key"; :SetKey(key), :GetKey())
 Section:Slider({ Name, Description, Min, Max, Default, Increment, Suffix, Flag, Callback(value) })
 Section:Dropdown({ Name, Description, Options, Default, Multi, Icon, Color, Flag, Callback(value or list) })
 Section:Segmented({ Name, Description, Options, Default, Flag, Callback(value) })
-Section:Keybind({ Name, Description, Default, Mode = "Hold"|"Toggle", Flag, Callback(active), ChangedCallback(key) })
+Section:Keybind({ Name, Description, Default, Mode = "Hold"|"Toggle", Flag, MobileButton = true, Callback(active), ChangedCallback(key) })   (:IsActive() also true while its mobile button is held; :Press(down))
+Section:ColorPicker({ Name, Description, Default = Color3, Flag, Callback(color) })   (:Set(Color3 or "#RRGGBB"), :Get() -> Color3, :SetOpen(bool); saved in configs as hex)
+Section:Divider(text?)
 Section:Button({ Name, Description, ButtonText, Callback() })
 Section:Textbox({ Name, Description, Default, Placeholder, OnlyEnter, Flag, Callback(text) })
 Section:Label(text, description)
@@ -29,12 +31,29 @@ Window:Notify({ Title, Content, Type = "success"|"warning"|"error"|"info", Durat
 Aperture:Notify(opts)
 Window:SaveConfig(name), Window:LoadConfig(name), Window:ListConfigs()
 Window:Toggle(state?), Window:SelectTab(tab), Window:SetToggleKey(keyCode), Window:Destroy()
+Window:KeybindsTab({ Name = "Keybinds", Icon = "keyboard", Description }) -> Tab   (lists every Keybind and hotkey toggle grouped by tab/section with rebind chips, plus menu key, "Show keybind list", "Show mobile buttons", "Reset all to defaults"; refreshes when opened)
+Window:SetKeybindListVisible(bool), Window:SetMobileButtonsVisible(bool), Window:ResetKeybinds(), Window:SetSidebarExpanded(bool)
+Window.IsMobile, Window.Narrow
 Aperture.Flags[flag] holds current values. Aperture.Options[flag] holds element objects.
 Aperture.Theme holds colors; override before CreateWindow.
 
+## Keyboard (menu visible, no TextBox focused; KeyboardNav = false disables)
+
+Ctrl+Tab / Ctrl+Shift+Tab: next / previous tab in sidebar order
+Up / Down: move focus ring through visible rows (Left, Center, Right columns, top to bottom)
+Enter / Space: activate focused row (toggle, button, rebind, dropdown, textbox, color picker)
+Left / Right: slider -/+ Increment (Shift x10), segmented / single dropdown previous / next
+Escape: close dropdown or color picker, else clear search, else clear focus
+Ctrl+K / Cmd+K: focus search
+
+## Mobile (TouchEnabled and not KeyboardEnabled, or Mobile = true)
+
+UIScale fits the window to the viewport (0.55-1). Below ~820 px logical width: one column, icon-only sidebar (tap logo to expand). Touch drag for window, keybind list, sliders, color picker. Rows min 44 px. Draggable open/close logo button (position kept for the session). Mobile buttons panel: one button per hotkey toggle and keybind, tap = toggle, hold binds active while pressed; on by default on touch. Ctrl K hint hidden.
+
 ## Notes
 
-- Icons: a built-in Lucide name (crosshair, flame, eye, bomb, user, layoutgrid, slidershorizontal, search, x, minus, snowflake, target, info, settings2, chevrondown, check, alertcircle, alerttriangle, xcircle, checkcircle) or "rbxassetid://..." / number.
+- Re-running the script destroys the previous window (getgenv().__APERTURE_WINDOW) and leftover Aperture_* ScreenGuis.
+- Icons: a built-in Lucide name (crosshair, flame, eye, bomb, user, layoutgrid, slidershorizontal, search, x, minus, snowflake, target, info, settings2, chevrondown, check, alertcircle, alerttriangle, xcircle, checkcircle, keyboard) or "rbxassetid://..." / number.
 - The search box filters elements of the current tab by name.
 - Configs need writefile, readfile, isfile (makefolder, isfolder, listfiles optional).
 - The GUI is parented to gethui(), then CoreGui, then PlayerGui, whichever works first.
